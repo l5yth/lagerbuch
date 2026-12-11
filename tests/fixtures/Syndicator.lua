@@ -121,6 +121,8 @@ SYNDICATOR_DATA = {
 },
 {
 },
+{
+},
 },
 ["depositFlags"] = 0,
 ["iconTexture"] = 134400,
@@ -153,7 +155,7 @@ SYNDICATOR_DATA = {
 ["iconTexture"] = 134414,
 },
 {
-["itemCount"] = 20,
+["itemCount"] = 7,
 ["itemID"] = 2770,
 ["isBound"] = false,
 ["hasLoot"] = false,
@@ -162,7 +164,7 @@ SYNDICATOR_DATA = {
 ["iconTexture"] = 134566,
 },
 {
-["itemCount"] = 7,
+["itemCount"] = 20,
 ["itemID"] = 2770,
 ["isBound"] = false,
 ["hasLoot"] = false,
@@ -194,6 +196,8 @@ SYNDICATOR_DATA = {
 },
 {
 },
+},
+{
 },
 },
 ["auctions"] = {
@@ -384,6 +388,20 @@ SYNDICATOR_DATA = {
 },
 ["equipped"] = {
 },
+["void"] = {
+{
+{
+},
+{
+},
+},
+{
+{
+},
+{
+},
+},
+},
 ["bank"] = {
 },
 },
@@ -443,6 +461,13 @@ SYNDICATOR_DATA = {
 },
 },
 },
+{
+["isViewable"] = false,
+["name"] = "Offiziere",
+["iconTexture"] = 134400,
+["slots"] = {
+},
+},
 },
 },
 },
@@ -466,6 +491,8 @@ SYNDICATOR_DATA = {
 ["quality"] = 2,
 ["itemLink"] = "|cnIQ2:|Hitem:2842::::::::25:1487:::::::::|h[Silver Bar]|h|r",
 ["iconTexture"] = 133215,
+},
+{
 },
 {
 },

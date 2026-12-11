@@ -21,13 +21,15 @@
 //! `WTF/Account/<account>/SavedVariables/Syndicator.lua`. That file is Lua
 //! source. It lists every character of the account, and its item links
 //! carry the ids of the players who crafted the items. This crate reads the
-//! file and writes only what a stock list needs: names, ids, counts and
-//! locations, for the characters that were asked for.
+//! file and writes only what a stock list needs: names, ids, counts, stacks
+//! and locations, and the free slots of bags, banks and void storage, for
+//! the characters that were asked for.
 //!
 //! The work happens in three steps, one module each:
 //!
 //! 1. [`lua`] parses the file into a tree of values without running it.
-//! 2. [`inventory`] finds the characters, guild banks and items in the tree.
+//! 2. [`inventory`] finds the characters, guild banks, items and free slots
+//!    in the tree.
 //! 3. [`json`] writes the selection as JSON.
 //!
 //! [`cli`] wires the steps to the command line.
@@ -64,7 +66,9 @@
 //! };
 //! let document = json::render(&inventory, &options);
 //! assert!(document.contains(r#""name": "Hearthstone""#));
-//! assert!(document.contains(r#""where": {"bags": 1}"#));
+//! assert!(document.contains(r#""where": {"bags": 1}, "stacks": {"bags": [1]}"#));
+//! // One bag with one slot, which the Hearthstone fills; no bank or void.
+//! assert!(document.contains(r#""free": {"bags": 0, "bank": null, "void": null}"#));
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 

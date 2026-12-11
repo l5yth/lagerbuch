@@ -21,6 +21,12 @@
 //! slots equal the addon's totals for every item of every character, the
 //! slots were read the way the addon reads them.
 //!
+//! The addon keeps no slot totals. Instead, the used slots of every
+//! compartment, read from the fixed layout of
+//! [`lagerbuch::inventory::slots`], must equal the stacks found there at any
+//! depth. Where they agree, the stacks a document lists for a compartment
+//! and its free count add up to every slot the addon recorded there.
+//!
 //! The same checks run on the synthetic fixture and, if present, on a real
 //! file at `tests/private/Syndicator.lua`. That path is ignored by git: a
 //! real file names every character of an account and must not be committed.
@@ -103,6 +109,26 @@ fn compare_with_summaries(path: &Path) -> usize {
     compared
 }
 
+/// Compares the used slots of every compartment with the stacks found in it;
+/// returns how many compartments were compared.
+fn compare_slots_with_stacks(path: &Path) -> usize {
+    let (_, inventory) = load(path);
+    let mut compared = 0;
+    for character in &inventory.characters {
+        for (location, slots) in &character.slots {
+            let stacks = character.stacks.iter().filter(|s| s.location == *location);
+            let stacks = stacks.count() as u64;
+            assert_eq!(slots.used, stacks, "{}: {}", character.key, location.id());
+            compared += 1;
+        }
+    }
+    for bank in inventory.guilds.iter().chain([&inventory.warband]) {
+        assert_eq!(bank.slots.used, bank.stacks.len() as u64, "{}", bank.name);
+        compared += 1;
+    }
+    compared
+}
+
 /// Renders each character alone and looks for anything that is not theirs.
 fn assert_single_character_documents_are_clean(path: &Path) {
     let (_, inventory) = load(path);
@@ -152,5 +178,20 @@ fn private_file_agrees_with_its_summaries() {
 fn private_file_documents_are_clean() {
     if let Some(path) = private() {
         assert_single_character_documents_are_clean(&path);
+    }
+}
+
+#[test]
+fn fixture_slots_match_its_stacks() {
+    // Bags, bank and void of three characters, one guild bank, the warband.
+    assert_eq!(compare_slots_with_stacks(&fixture()), 11);
+}
+
+#[test]
+fn private_file_slots_match_its_stacks() {
+    if let Some(path) = private() {
+        let compared = compare_slots_with_stacks(&path);
+        assert!(compared > 0, "no compartment was compared");
+        eprintln!("compared the slots of {compared} compartments with their stacks");
     }
 }

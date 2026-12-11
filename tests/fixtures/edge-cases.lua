@@ -3,8 +3,10 @@
 --
 -- Synthetic test data: the odd cases. Missing details, the old bank layout,
 -- an item without a usable link, one name on two realms, a guild that is
--- not in the file, and two warbands. No real account, character or player
--- id appears in this file.
+-- not in the file, and two warbands. Slots the addon did not record: a bag
+-- position without a bag, a bank tab not yet scanned, a guild tab the
+-- character cannot view, and a void value that is not a slot. No real
+-- account, character or player id appears in this file.
 
 SYNDICATOR_DATA = {
 ["Characters"] = {
@@ -35,6 +37,8 @@ SYNDICATOR_DATA = {
 ["itemLink"] = "|cnIQ1:|Hitem:2770::::::::25:1487:::::::::|h[Copper Ore]|h|r",
 },
 },
+{
+},
 },
 ["bankTabs"] = {
 {
@@ -52,6 +56,11 @@ SYNDICATOR_DATA = {
 ["quality"] = 2,
 ["itemLink"] = "|cnIQ2:|Hitem:9779::::::::25:1487:::1:12720::::::|h[Bandit Cloak of the Owl]|h|r",
 },
+},
+},
+{
+["name"] = "Tab 2",
+["slots"] = {
 },
 },
 },
@@ -100,8 +109,13 @@ SYNDICATOR_DATA = {
 },
 ["void"] = {
 {
+{
 ["itemID"] = 111,
 ["itemLink"] = "|h[]|h",
+},
+{
+},
+7,
 },
 },
 },
@@ -131,6 +145,12 @@ SYNDICATOR_DATA = {
 },
 },
 },
+{
+["isViewable"] = false,
+["name"] = "Officers",
+["slots"] = {
+},
+},
 },
 },
 ["Anonymous-RP"] = {
@@ -146,12 +166,22 @@ SYNDICATOR_DATA = {
 ["itemID"] = 6948,
 ["itemLink"] = "|cnIQ1:|Hitem:6948|h[Hearthstone]|h|r",
 },
+{
+},
 },
 },
 },
 },
 {
 ["money"] = 1,
+["bank"] = {
+{
+["slots"] = {
+{
+},
+},
+},
+},
 },
 },
 }
