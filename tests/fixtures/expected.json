@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generator": "lagerbuch 0.1.0",
+  "generator": "lagerbuch 0.2.0",
   "snapshot": "2026-12-10T12:02:11Z",
   "characters": [
     {
@@ -11,10 +11,11 @@
       "race": "Gnome",
       "faction": "Alliance",
       "money": 99,
+      "free": {"bags": 1, "bank": null, "void": null},
       "items": [
-        {"id": 9779, "name": "Bandit Cloak of the Bear", "quality": 2, "bound": true, "count": 1, "where": {"equipped": 1}},
-        {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 3, "where": {"bags": 3}},
-        {"id": 6948, "name": "Hearthstone", "quality": 1, "bound": true, "count": 1, "where": {"bags": 1}}
+        {"id": 9779, "name": "Bandit Cloak of the Bear", "quality": 2, "bound": true, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}},
+        {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 3, "where": {"bags": 3}, "stacks": {"bags": [3]}},
+        {"id": 6948, "name": "Hearthstone", "quality": 1, "bound": true, "count": 1, "where": {"bags": 1}, "stacks": {"bags": [1]}}
       ]
     },
     {
@@ -25,8 +26,9 @@
       "race": "Human",
       "faction": "Alliance",
       "money": 0,
+      "free": {"bags": 0, "bank": null, "void": 4},
       "items": [
-        {"id": 99999, "name": "Tasty \"Quoted\" Stew", "quality": 1, "bound": false, "count": 1, "where": {"bags": 1}}
+        {"id": 99999, "name": "Tasty \"Quoted\" Stew", "quality": 1, "bound": false, "count": 1, "where": {"bags": 1}, "stacks": {"bags": [1]}}
       ]
     },
     {
@@ -37,21 +39,22 @@
       "race": "Dwarf",
       "faction": "Alliance",
       "money": 123456,
+      "free": {"bags": 2, "bank": 3, "void": null},
       "items": [
-        {"id": 9779, "name": "Bandit Cloak of the Owl", "quality": 2, "bound": true, "count": 1, "where": {"equipped": 1}},
-        {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 47, "where": {"bags": 27, "bank": 20}},
-        {"id": 6948, "name": "Hearthstone", "quality": 1, "bound": true, "count": 1, "where": {"bags": 1}},
-        {"id": 10938, "name": "Lesser Magic Essence", "quality": 2, "bound": false, "count": 5, "where": {"auctions": 5}},
-        {"id": 2318, "name": "Light Leather", "quality": 1, "bound": false, "count": 6, "where": {"mail": 6}},
-        {"id": 4238, "name": "Linen Bag", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}},
-        {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 52, "where": {"bags": 12, "bank": 40}},
-        {"id": 2842, "name": "Silver Bar", "quality": 2, "bound": false, "count": 1, "where": {"bank": 1}},
-        {"id": 6786, "name": "Simple Dress", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}},
-        {"id": 828, "name": "Small Blue Pouch", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}},
-        {"id": 4496, "name": "Small Brown Pouch", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}},
-        {"id": 818, "name": "Tigerseye", "quality": 2, "bound": false, "count": 2, "where": {"bags": 2}},
-        {"id": 2771, "name": "Tin Ore", "quality": 1, "bound": false, "count": 14, "where": {"bank": 14}},
-        {"id": 2592, "name": "Wool Cloth", "quality": 1, "bound": false, "count": 16, "where": {"bank": 16}}
+        {"id": 9779, "name": "Bandit Cloak of the Owl", "quality": 2, "bound": true, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}},
+        {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 47, "where": {"bags": 27, "bank": 20}, "stacks": {"bags": [20, 7], "bank": [20]}},
+        {"id": 6948, "name": "Hearthstone", "quality": 1, "bound": true, "count": 1, "where": {"bags": 1}, "stacks": {"bags": [1]}},
+        {"id": 10938, "name": "Lesser Magic Essence", "quality": 2, "bound": false, "count": 5, "where": {"auctions": 5}, "stacks": {"auctions": [5]}},
+        {"id": 2318, "name": "Light Leather", "quality": 1, "bound": false, "count": 6, "where": {"mail": 6}, "stacks": {"mail": [6]}},
+        {"id": 4238, "name": "Linen Bag", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}},
+        {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 52, "where": {"bags": 12, "bank": 40}, "stacks": {"bags": [12], "bank": [20, 20]}},
+        {"id": 2842, "name": "Silver Bar", "quality": 2, "bound": false, "count": 1, "where": {"bank": 1}, "stacks": {"bank": [1]}},
+        {"id": 6786, "name": "Simple Dress", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}},
+        {"id": 828, "name": "Small Blue Pouch", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}},
+        {"id": 4496, "name": "Small Brown Pouch", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}},
+        {"id": 818, "name": "Tigerseye", "quality": 2, "bound": false, "count": 2, "where": {"bags": 2}, "stacks": {"bags": [2]}},
+        {"id": 2771, "name": "Tin Ore", "quality": 1, "bound": false, "count": 14, "where": {"bank": 14}, "stacks": {"bank": [14]}},
+        {"id": 2592, "name": "Wool Cloth", "quality": 1, "bound": false, "count": 16, "where": {"bank": 16}, "stacks": {"bank": [16]}}
       ]
     }
   ],
@@ -60,16 +63,18 @@
       "name": "Zur Probe",
       "realm": "RP",
       "money": 7700,
+      "free": 1,
       "items": [
-        {"id": 4238, "name": "Linen Bag", "quality": 1, "bound": false, "count": 2},
-        {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 40}
+        {"id": 4238, "name": "Linen Bag", "quality": 1, "bound": false, "count": 2, "stacks": [1, 1]},
+        {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 40, "stacks": [20, 20]}
       ]
     }
   ],
   "warband": {
     "money": 250,
+    "free": 2,
     "items": [
-      {"id": 2842, "name": "Silver Bar", "quality": 2, "bound": false, "count": 3}
+      {"id": 2842, "name": "Silver Bar", "quality": 2, "bound": false, "count": 3, "stacks": [3]}
     ]
   }
 }

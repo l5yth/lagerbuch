@@ -20,7 +20,7 @@
 //! ```json
 //! {
 //!   "format": 1,
-//!   "generator": "lagerbuch 0.1.0",
+//!   "generator": "lagerbuch 0.2.0",
 //!   "snapshot": "2026-12-10T12:02:11Z",
 //!   "characters": [
 //!     {
@@ -31,8 +31,9 @@
 //!       "race": "Dwarf",
 //!       "faction": "Alliance",
 //!       "money": 123456,
+//!       "free": {"bags": 12, "bank": 40, "void": null},
 //!       "items": [
-//!         {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 47, "where": {"bags": 27, "bank": 20}}
+//!         {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 47, "where": {"bags": 27, "bank": 20}, "stacks": {"bags": [20, 7], "bank": [20]}}
 //!       ]
 //!     }
 //!   ],
@@ -41,25 +42,34 @@
 //!       "name": "Zur Probe",
 //!       "realm": "RP",
 //!       "money": 7700,
-//!       "items": []
+//!       "free": 97,
+//!       "items": [
+//!         {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 40, "stacks": [20, 20]}
+//!       ]
 //!     }
 //!   ],
 //!   "warband": {
 //!     "money": 250,
+//!     "free": 98,
 //!     "items": []
 //!   }
 //! }
 //! ```
 //!
-//! * `format` is [`FORMAT`]. It changes when a reader would break.
+//! * `format` is [`FORMAT`]. It changes when a reader would break; added
+//!   members such as `free` and `stacks` do not change it.
 //! * `snapshot` is when the game last wrote the file, in UTC. It is absent
 //!   if that is unknown.
 //! * `characters` holds the selected characters only. `guild` is `null` for
 //!   a character without one.
+//! * `free` counts the empty slots the addon recorded: per compartment for a
+//!   character (`bags`, `bank`, `void`), one number for a guild or warband
+//!   bank. It is `null` where the addon recorded no slot at all.
 //! * `items` has one entry per item, sorted by name, with all stacks merged.
 //!   `count` is the total and `where` splits it by location: `bags`, `bank`,
-//!   `mail`, `auctions`, `equipped`, `void`. Items of a guild or warband
-//!   bank have no `where`.
+//!   `mail`, `auctions`, `equipped`, `void`. `stacks` lists the pieces of
+//!   every stack, largest first, by location like `where`. Items of a guild
+//!   or warband bank have no `where`, and their `stacks` is one list.
 //! * `quality` is the tier of the game: 0 poor, 1 common, 2 uncommon,
 //!   3 rare, 4 epic, 5 legendary.
 //! * `money` is in copper. It is absent everywhere if money is left out.
@@ -74,6 +84,7 @@
 //! crafting player in the link of every crafted item; only the display name
 //! is kept.
 
+use crate::inventory::slots::Slots;
 use crate::inventory::{Character, Inventory, Item, Location, Pool, items};
 use std::fmt::Display;
 
@@ -152,6 +163,7 @@ fn character(character: &Character, inventory: &Inventory, options: &Options) ->
     if options.money {
         members.push(member("money", character.money));
     }
+    members.push(member("free", free(&character.slots, &options.locations)));
     let lines: Vec<String> = items(&character.stacks, &options.locations)
         .iter()
         .map(|item| self::item(item, true))
@@ -172,6 +184,7 @@ fn pool(pool: &Pool, named: bool, money: bool, depth: usize) -> String {
     if money {
         members.push(member("money", pool.money));
     }
+    members.push(member("free", or_null(pool.slots.known_free())));
     let lines: Vec<String> = items(&pool.stacks, &Location::ALL)
         .iter()
         .map(|item| self::item(item, false))
@@ -180,7 +193,24 @@ fn pool(pool: &Pool, named: bool, money: bool, depth: usize) -> String {
     block('{', '}', &members, depth)
 }
 
-/// Writes one item as a single-line object, with or without `where`.
+/// Writes the free slots of a character's compartments as a one-line object.
+///
+/// Compartments outside `locations` are left out; one in which the addon
+/// recorded no slot is `null`.
+fn free(slots: &[(Location, Slots)], locations: &[Location]) -> String {
+    let entries: Vec<String> = slots
+        .iter()
+        .filter(|(location, _)| locations.contains(location))
+        .map(|(location, slots)| format!("\"{}\": {}", location.id(), or_null(slots.known_free())))
+        .collect();
+    format!("{{{}}}", entries.join(", "))
+}
+
+/// Writes one item as a single-line object.
+///
+/// With `places`, as for a character, `where` and `stacks` split the pieces
+/// by location. Without, as for a guild or warband bank, `stacks` is one
+/// list.
 fn item(item: &Item, places: bool) -> String {
     let mut line = format!(
         "{{\"id\": {}, \"name\": {}, \"quality\": {}, \"bound\": {}, \"count\": {}",
@@ -197,8 +227,32 @@ fn item(item: &Item, places: bool) -> String {
             .map(|(location, count)| format!("\"{}\": {count}", location.id()))
             .collect();
         line.push_str(&format!(", \"where\": {{{}}}", entries.join(", ")));
+        let entries: Vec<String> = item
+            .stacks
+            .iter()
+            .map(|(location, counts)| format!("\"{}\": {}", location.id(), list(counts)))
+            .collect();
+        line.push_str(&format!(", \"stacks\": {{{}}}", entries.join(", ")));
+    } else {
+        let all = item.stacks.iter().flat_map(|(_, counts)| counts.iter());
+        let mut counts: Vec<u64> = all.copied().collect();
+        // A bank's stacks share one location; sorting keeps largest first
+        // should that ever change.
+        counts.sort_unstable_by(|a, b| b.cmp(a));
+        line.push_str(&format!(", \"stacks\": {}", list(&counts)));
     }
     line + "}"
+}
+
+/// Writes numbers as a one-line JSON array.
+fn list(numbers: &[u64]) -> String {
+    let entries: Vec<String> = numbers.iter().map(u64::to_string).collect();
+    format!("[{}]", entries.join(", "))
+}
+
+/// Writes a count, or `null` if it is unknown.
+fn or_null(count: Option<u64>) -> String {
+    count.map_or_else(|| "null".to_string(), |count| count.to_string())
 }
 
 /// Writes `"key": value`. The key must not need escaping.
@@ -292,6 +346,8 @@ SYNDICATOR_DATA = {
 ["isBound"] = true,
 ["itemLink"] = "|cnIQ1:|Hitem:6948|h[Hearthstone]|h|r",
 },
+{
+},
 },
 },
 ["bankTabs"] = {
@@ -345,9 +401,15 @@ SYNDICATOR_DATA = {
 ["money"] = 250,
 ["bank"] = {
 {
+["slots"] = {
+{
 ["itemID"] = 2842,
 ["quality"] = 2,
 ["itemLink"] = "|cnIQ2:|Hitem:2842|h[Silver Bar]|h|r",
+},
+{
+},
+},
 },
 },
 },
@@ -384,10 +446,11 @@ SYNDICATOR_DATA = {
       "race": "Dwarf",
       "faction": "Alliance",
       "money": 123456,
+      "free": {"bags": 1, "bank": 0, "void": null},
       "items": [
-        {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 47, "where": {"bags": 27, "bank": 20}},
-        {"id": 6948, "name": "Hearthstone", "quality": 1, "bound": true, "count": 1, "where": {"bags": 1}},
-        {"id": 6786, "name": "Simple Dress", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}}
+        {"id": 2770, "name": "Copper Ore", "quality": 1, "bound": false, "count": 47, "where": {"bags": 27, "bank": 20}, "stacks": {"bags": [27], "bank": [20]}},
+        {"id": 6948, "name": "Hearthstone", "quality": 1, "bound": true, "count": 1, "where": {"bags": 1}, "stacks": {"bags": [1]}},
+        {"id": 6786, "name": "Simple Dress", "quality": 1, "bound": false, "count": 1, "where": {"equipped": 1}, "stacks": {"equipped": [1]}}
       ]
     }
   ],
@@ -396,15 +459,17 @@ SYNDICATOR_DATA = {
       "name": "Zur Probe",
       "realm": "RP",
       "money": 7700,
+      "free": 0,
       "items": [
-        {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 40}
+        {"id": 2589, "name": "Linen Cloth", "quality": 1, "bound": false, "count": 40, "stacks": [40]}
       ]
     }
   ],
   "warband": {
     "money": 250,
+    "free": 1,
     "items": [
-      {"id": 2842, "name": "Silver Bar", "quality": 2, "bound": false, "count": 1}
+      {"id": 2842, "name": "Silver Bar", "quality": 2, "bound": false, "count": 1, "stacks": [1]}
     ]
   }
 }
@@ -431,9 +496,39 @@ SYNDICATOR_DATA = {
         options.money = false;
         let document = render(&inventory(), &options);
         assert!(!document.contains("\"money\""), "{document}");
-        assert!(document.contains("\"faction\": \"Alliance\",\n      \"items\": ["));
-        assert!(document.contains("\"realm\": \"RP\",\n      \"items\": ["));
-        assert!(document.contains("\"warband\": {\n    \"items\": ["));
+        assert!(document.contains("\"faction\": \"Alliance\",\n      \"free\": {\"bags\": 1,"));
+        assert!(document.contains("\"realm\": \"RP\",\n      \"free\": 0,\n      \"items\": ["));
+        assert!(document.contains("\"warband\": {\n    \"free\": 1,\n    \"items\": ["));
+    }
+
+    #[test]
+    fn free_slots_follow_the_locations() {
+        let mut options = options(&[0]);
+        options.locations = vec![Location::Bags, Location::Void];
+        let document = render(&inventory(), &options);
+        assert!(
+            document.contains("\"free\": {\"bags\": 1, \"void\": null},"),
+            "{document}"
+        );
+        options.locations = vec![Location::Mail];
+        let document = render(&inventory(), &options);
+        assert!(document.contains("\"free\": {},"), "{document}");
+    }
+
+    #[test]
+    fn a_bank_without_recorded_slots_is_null() {
+        let empty = Pool {
+            key: String::new(),
+            name: "Warband".into(),
+            realm: String::new(),
+            money: 0,
+            stacks: Vec::new(),
+            slots: Slots::default(),
+        };
+        assert_eq!(
+            pool(&empty, false, false, 1),
+            "{\n    \"free\": null,\n    \"items\": []\n  }"
+        );
     }
 
     #[test]
@@ -442,6 +537,8 @@ SYNDICATOR_DATA = {
         options.locations = vec![Location::Bank];
         let document = render(&inventory(), &options);
         assert!(document.contains("\"count\": 20, \"where\": {\"bank\": 20}"));
+        assert!(document.contains("\"where\": {\"bank\": 20}, \"stacks\": {\"bank\": [20]}}"));
+        assert!(document.contains("\"free\": {\"bank\": 0},"));
         assert!(!document.contains("Hearthstone"));
         assert!(!document.contains("Simple Dress"));
         assert!(document.contains("\"guilds\": [],"));

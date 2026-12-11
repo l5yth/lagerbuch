@@ -36,8 +36,14 @@
 //! holder. Item tables are recognised by their `itemID` field wherever they
 //! sit below a known field, so the nesting of bags, tabs and slots does not
 //! have to match one particular version of the addon.
+//!
+//! Free slots are the exception: [`slots`] counts them from a fixed layout,
+//! because an empty slot and a bag position without a bag look alike.
+
+pub mod slots;
 
 use crate::lua::{Table, Value};
+use slots::Slots;
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -137,6 +143,8 @@ pub struct Character {
     pub money: u64,
     /// Every recorded stack, in file order.
     pub stacks: Vec<Stack>,
+    /// Slots of the bags, the bank and void storage, in that order.
+    pub slots: Vec<(Location, Slots)>,
 }
 
 /// A store shared between characters: a guild bank or the warband bank.
@@ -152,6 +160,8 @@ pub struct Pool {
     pub money: u64,
     /// Every recorded stack, in file order.
     pub stacks: Vec<Stack>,
+    /// Slots of all its tabs.
+    pub slots: Slots,
 }
 
 /// One item as one holder owns it: all its stacks merged.
@@ -167,6 +177,9 @@ pub struct Item {
     pub bound: bool,
     /// Pieces per location, in [`Location`] order, without empty locations.
     pub places: Vec<(Location, u64)>,
+    /// Pieces of each stack, by location in the order of
+    /// [`places`](Item::places); within a location, largest first.
+    pub stacks: Vec<(Location, Vec<u64>)>,
 }
 
 impl Item {
@@ -278,6 +291,7 @@ impl Inventory {
             realm: String::new(),
             money: 0,
             stacks: Vec::new(),
+            slots: Slots::default(),
         };
         let warbands = data.get("Warband").and_then(Value::as_table);
         for entry in warbands.into_iter().flat_map(Table::values) {
@@ -288,6 +302,8 @@ impl Inventory {
                 &mut warband.stacks,
             );
         }
+        let banks = warbands.into_iter().flat_map(Table::values);
+        warband.slots = slots::count(banks.map(|entry| entry.get("bank")));
         Ok(Inventory {
             characters,
             guilds,
@@ -345,7 +361,9 @@ impl Inventory {
 /// Only stacks in one of `locations` are counted. Two stacks are the same
 /// item if id, name and bound state agree; the name is part of the identity
 /// because randomly enchanted gear shares one id across different names.
-/// The result is sorted by name without regard to case, then by id.
+/// Each item keeps the pieces of its stacks per location, largest first, and
+/// their sum per location. The result is sorted by name without regard to
+/// case, then by id.
 pub fn items(stacks: &[Stack], locations: &[Location]) -> Vec<Item> {
     let mut merged: BTreeMap<(String, u64, bool), Item> = BTreeMap::new();
     for stack in stacks {
@@ -359,15 +377,23 @@ pub fn items(stacks: &[Stack], locations: &[Location]) -> Vec<Item> {
             quality: stack.quality,
             bound: stack.bound,
             places: Vec::new(),
+            stacks: Vec::new(),
         });
-        match item.places.iter_mut().find(|(l, _)| *l == stack.location) {
-            Some((_, count)) => *count = count.saturating_add(stack.count),
-            None => item.places.push((stack.location, stack.count)),
+        match item.stacks.iter_mut().find(|(l, _)| *l == stack.location) {
+            Some((_, counts)) => counts.push(stack.count),
+            None => item.stacks.push((stack.location, vec![stack.count])),
         }
     }
     let mut items: Vec<Item> = merged.into_values().collect();
     for item in &mut items {
-        item.places.sort_by_key(|(location, _)| *location);
+        item.stacks.sort_by_key(|(location, _)| *location);
+        for (_, counts) in &mut item.stacks {
+            // Largest first, so the order says nothing about slot positions.
+            counts.sort_unstable_by(|a, b| b.cmp(a));
+        }
+        let sum = |counts: &[u64]| counts.iter().copied().fold(0, u64::saturating_add);
+        let places = item.stacks.iter().map(|(l, counts)| (*l, sum(counts)));
+        item.places = places.collect();
     }
     items
 }
@@ -417,6 +443,7 @@ fn character(key: &str, value: &Value) -> Character {
         faction: text(details, "faction"),
         money: money(value),
         stacks,
+        slots: slots::of_character(value),
     }
 }
 
@@ -436,6 +463,7 @@ fn guild(key: &str, value: &Value) -> Pool {
         realm: text(details, "realm"),
         money: money(value),
         stacks,
+        slots: slots::count([value.get("bank")]),
     }
 }
 
@@ -722,9 +750,45 @@ mod tests {
             [(Location::Bags, 25), (Location::Bank, 3)]
         );
         assert_eq!(
+            merged[2].stacks,
+            [(Location::Bags, vec![20, 5]), (Location::Bank, vec![3])]
+        );
+        assert_eq!(
             merged[6].places,
             [(Location::Mail, 2), (Location::Equipped, 1)]
         );
+        assert_eq!(
+            merged[6].stacks,
+            [(Location::Mail, vec![2]), (Location::Equipped, vec![1])]
+        );
+    }
+
+    #[test]
+    fn items_keep_their_stacks_largest_first() {
+        let stack = |count, location| Stack {
+            id: 1,
+            name: "Thing".into(),
+            quality: 1,
+            bound: false,
+            count,
+            location,
+        };
+        let stacks = [
+            stack(2, Location::Mail),
+            stack(5, Location::Bags),
+            stack(1, Location::Bags),
+            stack(7, Location::Bags),
+        ];
+        let merged = items(&stacks, &Location::ALL);
+        assert_eq!(
+            merged[0].stacks,
+            [(Location::Bags, vec![7, 5, 1]), (Location::Mail, vec![2])]
+        );
+        assert_eq!(
+            merged[0].places,
+            [(Location::Bags, 13), (Location::Mail, 2)]
+        );
+        assert_eq!(merged[0].count(), 15);
     }
 
     #[test]
@@ -741,6 +805,7 @@ mod tests {
             ]
         );
         assert_eq!(merged[2].count(), 3);
+        assert_eq!(merged[2].stacks, [(Location::Bank, vec![3])]);
         assert!(items(&hilda(&inventory).stacks, &[]).is_empty());
     }
 
@@ -772,6 +837,11 @@ mod tests {
         let merged = items(&inventory.characters[0].stacks, &Location::ALL);
         assert_eq!(merged[0].places[0], (Location::Bags, u64::MAX));
         assert_eq!(merged[0].count(), u64::MAX);
+        // The stacks keep their own pieces; only the sums saturate.
+        assert_eq!(
+            merged[0].stacks[0],
+            (Location::Bags, vec![u64::MAX, u64::MAX])
+        );
     }
 
     #[test]
