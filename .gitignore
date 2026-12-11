@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 l5yth
+# SPDX-License-Identifier: Apache-2.0
+
+/target/
+
+# A real Syndicator.lua names every character of an account and carries the
+# ids of other players. Keep it here for the consistency tests; never commit it.
+/tests/private/

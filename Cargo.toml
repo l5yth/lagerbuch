@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 l5yth
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "lagerbuch"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Turns Syndicator's World of Warcraft SavedVariables into a small JSON stock list"
+license = "Apache-2.0"
+readme = "README.md"
+publish = false
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
