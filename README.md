@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 l5yth
+SPDX-FileCopyrightText: 2026-2027 l5yth
 SPDX-License-Identifier: Apache-2.0
 -->
 
@@ -8,15 +8,12 @@ SPDX-License-Identifier: Apache-2.0
 Turns the World of Warcraft inventory that the Syndicator addon records into
 a small JSON stock list.
 
-Syndicator is the storage backend of the Baganator bag addon. It saves what
-every character of an account holds to
+Input: the SavedVariables file of the Syndicator addon (storage backend of
+Baganator):
 
     WTF/Account/<account>/SavedVariables/Syndicator.lua
 
-That file is not fit to publish. It lists every character of the account, and
-the link of every crafted item carries the id of the player who made it.
-`lagerbuch` reads the file and writes only what a stock list needs: item ids,
-names, counts and locations, for the characters you name.
+Output: item ids, names, counts and locations for the characters you name.
 
 ## Build
 
@@ -93,7 +90,7 @@ wrong arguments.
   account-wide bank. With `--skip guild` the list is empty; with
   `--skip warband` the value is `null`.
 
-One item per line: a committed file produces small diffs.
+One item per line.
 
 ## What stays out
 
@@ -108,19 +105,6 @@ belongs to the whole account, not to one character. Use `--skip` and
 
 The account id is only part of the path. It never appears in the file or in
 the output.
-
-## Design
-
-Three steps, one module each:
-
-1. `lua` parses the file into a tree. It reads literals only and runs
-   nothing, so the file does not have to be trusted.
-2. `inventory` finds characters, guild banks and items in the tree. An item
-   is any table with an `itemID`, wherever it sits below a known field. The
-   nesting of bags, tabs and slots may change between addon versions.
-3. `json` writes the selection.
-
-`cargo doc --open` has the details.
 
 ## Tests
 
@@ -141,5 +125,4 @@ Coverage: `cargo tarpaulin --follow-exec`.
 
 ## License
 
-Apache-2.0. The repository follows the [REUSE](https://reuse.software)
-specification; check with `reuse lint`.
+Apache-2.0. See [LICENSE](LICENSE).

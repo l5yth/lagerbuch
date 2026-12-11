@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 l5yth
+// SPDX-FileCopyrightText: 2026-2027 l5yth
 // SPDX-License-Identifier: Apache-2.0
 //
 // Licensed under the Apache License, Version 2.0 (the "License");

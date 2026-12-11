@@ -1,4 +1,4 @@
--- SPDX-FileCopyrightText: 2026 l5yth
+-- SPDX-FileCopyrightText: 2026-2027 l5yth
 -- SPDX-License-Identifier: Apache-2.0
 --
 -- Synthetic test data: the odd cases. Missing details, the old bank layout,
